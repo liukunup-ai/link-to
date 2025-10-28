@@ -1,0 +1,40 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/python
+{
+    "name": "Python",
+    "image": "mcr.microsoft.com/devcontainers/python:3.12",
+    "customizations": {
+        "vscode": {
+            "settings": {
+        		"terminal.integrated.shell.linux": "/bin/bash"
+      		},
+			"extensions": [
+				// GitHub Copilot
+				"GitHub.copilot",
+				"GitHub.copilot-chat",
+				// Chinese (Simplified) Language Pack
+				"MS-CEINTL.vscode-language-pack-zh-hans",
+				// Git
+				"mhutchie.git-graph",
+				"donjayamanne.githistory",
+				// Style
+				"esbenp.prettier-vscode",
+				"vscode-icons-team.vscode-icons",
+				// Python
+				"ms-python.python",
+				"ms-python.vscode-pylance",
+				"Cameron.vscode-pytest",
+				// Others
+				"redhat.vscode-yaml",
+				"humao.rest-client"
+			]
+		}
+	},
+	"features": {
+		"ghcr.io/devcontainers/features/common-utils:2": {},
+		"ghcr.io/devcontainers/features/git:1": {},
+		"ghcr.io/devcontainers/features/git-lfs:1": {}
+	},
+	"forwardPorts": [],
+	"postCreateCommand": "bash setup.sh"
+}
