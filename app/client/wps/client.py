@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 """
-金山协作(WOA) 群机器人客户端
+金山协作(WOA) 群机器人
 
 接口文档: https://365.kdocs.cn/woa/woa-open/pages/client/robot/custom-robot/
 
@@ -9,28 +9,31 @@ Webhook URL 样例
 
 作者: 我的代码温柔如风
 版本: v1.0.0
-创建时间: 2025-10-29
-最后修改: 2025-10-29
+创建时间: 2025-11-01
+最后修改: 2025-11-01
 """
 
+import json
+import time
+import hashlib
 import requests
-import datetime
-from typing import Dict, List, Any, Optional, Union
-
-from app.client.client import RobotClient
+from typing import Dict, Any
+from app.client.client import RobotClient, SendMessageError
+from app.client.wps.message import Message, TextMessage
+from app.utils.link import extract_param_from_url
 
 
 class WOARobotClient(RobotClient):
     """金山协作"""
 
-    def __init__(self, webhook_url: str, secret: str = None, timeout: int = 15):
+    def __init__(self, webhook_url: str, secret: str = None, timeout: int = 60):
         super().__init__(webhook_url, secret)
         # 请求 - 超时时间
         self.timeout = timeout
         # 请求 - 会话
         self.session = requests.Session()
         self.session.headers.update({
-            'User-Agent': 'LinkTo/1.0.0',
+            "User-Agent": "LinkTo/1.0.0",
         })
 
     def send_message(self, message: Message) -> Dict[str, Any]:
@@ -44,23 +47,24 @@ class WOARobotClient(RobotClient):
 
             # 发送`POST`请求
             response = self.session.post(
-                self.webhook_url,
+                url=self.webhook_url,
                 json=data,
                 timeout=self.timeout,
             )
+
             # 解析响应
             result = response.json()
 
             if response.status_code != 200:
                 raise SendMessageError(
-                    result.get('errcode', response.status_code),
-                    result.get('errmsg', 'Unknown error')
+                    result.get("errcode", response.status_code),
+                    result.get("errmsg", "http request failed")
                 )
 
-            if result.get('errcode') != 0:
+            if result.get("errcode") != 0:
                 raise SendMessageError(
-                    result.get('errcode'),
-                    result.get('errmsg', 'Unknown error')
+                    result.get("errcode"),
+                    result.get("errmsg", "Unknown error")
                 )
 
             return result
@@ -84,7 +88,7 @@ class WOARobotClient(RobotClient):
         # Content-Md5
         content_md5 = ""
         if data:
-            content = json.dumps(data).encode('utf-8')
+            content = json.dumps(data).encode("utf-8")
             content_md5 = hashlib.md5(content).hexdigest()
 
         # Content-Type
@@ -95,27 +99,32 @@ class WOARobotClient(RobotClient):
 
         # signature
         string_to_sign = f"{self.secret}{content_md5}{content_type}{date_string}"
-        signature = hashlib.sha1(string_to_sign.encode('utf-8')).hexdigest()
+        signature = hashlib.sha1(string_to_sign.encode("utf-8")).hexdigest()
 
         # 提取 key
-        key = ''
+        key = ""
         if self.webhook_url:
             param_dict = extract_param_from_url(self.webhook_url)
-            key = param_dict.get('key')
+            key = param_dict.get("key")
 
         # Update
         self.session.headers.update({
-            'Content-Md5': content_md5,
-            'Content-Type': content_type,
-            'DATE': date_string,
-            'Authorization': f"{key}:{signature}"
+            "Content-Md5": content_md5,
+            "Content-Type": content_type,
+            "DATE": date_string,
+            "Authorization": f"{key}:{signature}"
         })
+
+    def send_text(self, content: str, mentioned_list: list = None) -> Dict[str, Any]:
+        """发送文本消息"""
+        msg = TextMessage(content, mentioned_list=mentioned_list)
+        return self.send_message(msg)
 
     def test_connection(self) -> bool:
         """测试连接"""
         try:
             # 发送一个简单的测试消息
-            result = self.send_text("[LinkTo] Hello")
-            return result.get('errcode') == 0
+            result = self.send_text("OK")
+            return result.get("errcode") == 0
         except SendMessageError:
             return False
